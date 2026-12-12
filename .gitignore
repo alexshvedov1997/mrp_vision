@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+
+.DS_Store
+.idea/
+*.log
+backups/
+.tmp/
+docker-compose.override.yml

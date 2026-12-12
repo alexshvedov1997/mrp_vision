@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_vision_receipt_view_list" model="ir.ui.view">
+        <field name="name">mrp.vision.receipt.list</field>
+        <field name="model">mrp.vision.receipt</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="create_date"/>
+                <field name="detected_object"/>
+                <field name="detected_quantity"/>
+                <field name="detected_uom"/>
+                <field name="product_id" optional="show"/>
+                <field name="receipt_quantity" optional="show"/>
+                <field name="confidence"/>
+                <field name="picking_id" optional="show"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="mrp_vision_receipt_view_form" model="ir.ui.view">
+        <field name="name">mrp.vision.receipt.form</field>
+        <field name="model">mrp.vision.receipt</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm"
+                            class="oe_highlight" invisible="state != 'analyzed'"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="state != 'analyzed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="create_date"/>
+                            <field name="openrouter_model"/>
+                            <field name="image_filename"/>
+                            <field name="image_mimetype"/>
+                        </group>
+                        <group>
+                            <field name="detected_object"/>
+                            <field name="detected_quantity"/>
+                            <field name="detected_uom"/>
+                            <field name="confidence"/>
+                            <field name="confirmed_at"/>
+                        </group>
+                    </group>
+                    <group string="Stock Receipt">
+                        <field name="company_id" invisible="1"/>
+                        <group>
+                            <field name="product_id" readonly="state != 'analyzed'"
+                                   options="{'no_create': True}"/>
+                            <field name="receipt_quantity" readonly="state != 'analyzed'"/>
+                            <field name="product_uom_id"/>
+                        </group>
+                        <group>
+                            <field name="picking_type_id" readonly="state != 'analyzed'"
+                                   domain="[('code', '=', 'incoming')]"
+                                   options="{'no_create': True}"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Image and Caption">
+                            <field name="image" widget="image" options="{'size': [0, 600]}"/>
+                            <field name="caption"/>
+                        </page>
+                        <page string="AI Result">
+                            <field name="summary"/>
+                            <field name="warnings"/>
+                            <field name="raw_response" widget="text"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="mrp_vision_receipt_view_search" model="ir.ui.view">
+        <field name="name">mrp.vision.receipt.search</field>
+        <field name="model">mrp.vision.receipt</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="detected_object"/>
+                <field name="summary"/>
+                <filter name="waiting" string="Waiting for Confirmation"
+                        domain="[('state', '=', 'analyzed')]"/>
+                <filter name="confirmed" string="Confirmed"
+                        domain="[('state', '=', 'confirmed')]"/>
+                <filter name="rejected" string="Rejected"
+                        domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter name="group_state" string="State"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_object" string="Detected Object"
+                            context="{'group_by': 'detected_object'}"/>
+                    <filter name="group_create_date" string="Created"
+                            context="{'group_by': 'create_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="mrp_vision_receipt_action" model="ir.actions.act_window">
+        <field name="name">AI Vision Receiving</field>
+        <field name="res_model">mrp.vision.receipt</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_mrp_vision_receipt"
+              name="AI Vision Receiving"
+              parent="mrp.menu_mrp_root"
+              action="mrp_vision_receipt_action"
+              groups="mrp.group_mrp_user"
+              sequence="75"/>
+</odoo>

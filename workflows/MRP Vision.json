@@ -1,0 +1,287 @@
+{
+  "name": "MRP Vision",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true,
+          "imageSize": "large"
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "93fb7bf3-5a98-44f1-af4d-dfa7dbcf38ef",
+      "name": "Telegram Trigger",
+      "webhookId": "61ec287d-333a-4362-8bd3-a54e2dfea907",
+      "credentials": {
+        "telegramApi": {
+          "id": "XhpnjwFlcbtAMr0E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "30ce844d-52f6-41a4-9a99-83b913391e22",
+              "leftValue": "={{ $json.message.photo?.length || 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        192,
+        0
+      ],
+      "id": "0f6346a1-3ac1-4c75-b2d7-1ef61b149ff1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Пожалуйста, отправь фотографию сырья как обычное Telegram-фото.  Текст, PDF, документы, видео и другие типы сообщений сейчас не обрабатываются.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        272
+      ],
+      "id": "39a1df49-27f5-4139-a422-7e107ee56b85",
+      "name": "Invalid message",
+      "webhookId": "b84f67b0-3a1d-4c91-9e66-1aaa695d5a8e",
+      "credentials": {
+        "telegramApi": {
+          "id": "XhpnjwFlcbtAMr0E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "={{ $json.message.photo\n  ? \"Фотография получена. Готов к обработке.\"\n  : \"Получил: \" + ($json.message.text || \"сообщение без текста\")\n}}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "eb3aa786-78b3-4328-a5c4-53f8d7bd059a",
+      "name": "Get photo",
+      "webhookId": "15eda3f9-beea-406c-b561-68f361ac604b",
+      "credentials": {
+        "telegramApi": {
+          "id": "XhpnjwFlcbtAMr0E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8069/ai_receiving/analyze",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"image_base64\": \"{{ $('Code in JavaScript').first().json.image_base64 }}\",\n  \"filename\": \"{{ $('Code in JavaScript').first().json.image_filename }}\",\n  \"mimetype\": \"{{ $('Code in JavaScript').first().json.image_mimetype }}\",\n  \"caption\": \"{{ $('Code in JavaScript').first().json.message.caption || '' }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        832,
+        -16
+      ],
+      "id": "42142767-c373-4aec-a695-4ea5f2becbab",
+      "name": "Odoo vision",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "QYUWuFDWNeNJgKxD",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Номер: {{ $json.reference }}\n{{ $json.summary }}\n\nКоличество: {{ $json.result.quantity }} {{ $json.result.unit }}\n\n[Открыть запись в Odoo]({{ $json.record_url }})",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        -176
+      ],
+      "id": "ca573f76-aa2c-44e3-ab8a-2920ef0053ae",
+      "name": "Analysis success",
+      "webhookId": "1766f45f-1399-42b9-a2c5-2fbea2e2bbeb",
+      "credentials": {
+        "telegramApi": {
+          "id": "XhpnjwFlcbtAMr0E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=❌ Не удалось обработать фотографию.  {{ $json.error?.message || $json.message || 'Ошибка API. Подробности находятся в Executions.' }}  Попробуйте ещё раз немного позже.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        80
+      ],
+      "id": "f2397783-cde9-44d1-a4c8-6e2d7e9386f0",
+      "name": "Analysis error",
+      "webhookId": "2968f160-200d-4409-a91e-57a979aa82b9",
+      "credentials": {
+        "telegramApi": {
+          "id": "XhpnjwFlcbtAMr0E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const item = $input.item;\nconst binary = item.binary?.data;\n\nif (!binary) {\n  throw new Error('В Telegram Trigger отсутствует binary data');\n}\n\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n\nreturn {\n  json: {\n    ...item.json,\n    image_base64: buffer.toString('base64'),\n    image_filename: binary.fileName || 'telegram-photo.jpg',\n    image_mimetype: binary.mimeType || 'image/jpeg'\n  },\n  binary: item.binary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -16
+      ],
+      "id": "4cd1a26d-95dc-4aee-aac5-4e02929a5737",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get photo": {
+      "main": [
+        [
+          {
+            "node": "Odoo vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo vision": {
+      "main": [
+        [
+          {
+            "node": "Analysis success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analysis error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4aaafa95-5bb0-4d33-be07-200d18e11981",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a17c96c3ee3260a08ee060e732c0f88cb7cd4bcb62db1d4df86161ce0d878bfd"
+  },
+  "nodeGroups": [],
+  "id": "nIgmMboVHYDspXo4",
+  "tags": []
+}

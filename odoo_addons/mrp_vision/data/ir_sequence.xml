@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_mrp_vision_receipt" model="ir.sequence">
+        <field name="name">MRP Vision Receipt</field>
+        <field name="code">mrp.vision.receipt</field>
+        <field name="prefix">VR/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>
